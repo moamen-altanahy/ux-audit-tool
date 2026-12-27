@@ -77,13 +77,18 @@ async function jacocoCoverage() {
   const file = path.join(root, 'engine/target/site/jacoco/jacoco.xml');
   if (!existsSync(file)) fail('jacoco report not found');
   const xml = await readFile(file, 'utf8');
-  // JaCoCo writes a LINE counter per class, per package and once for the whole
-  // report; the report total is the last one, and it is the only one worth printing.
-  const lines = [...xml.matchAll(/<counter type="LINE" missed="(\d+)" covered="(\d+)"\/>/g)];
-  const line = lines[lines.length - 1];
-  if (!line) fail('jacoco line counter not found');
-  const missed = Number(line[1]);
-  const covered = Number(line[2]);
+  // Sum the LINE counters of the source files themselves. The report-level total
+  // sits in a counter whose position depends on the JaCoCo version, so it is not
+  // read; the source files are the same lines the report totals up.
+  let missed = 0;
+  let covered = 0;
+  for (const block of xml.matchAll(/<sourcefile[\s\S]*?<\/sourcefile>/g)) {
+    const line = block[0].match(/<counter type="LINE" missed="(\d+)" covered="(\d+)"\/>/);
+    if (!line) continue;
+    missed += Number(line[1]);
+    covered += Number(line[2]);
+  }
+  if (missed + covered === 0) fail('jacoco source files carry no line counter');
   return { lines: Math.round((covered / (missed + covered)) * 1000) / 10 };
 }
 

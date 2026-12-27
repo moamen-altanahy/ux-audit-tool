@@ -53,10 +53,10 @@ jobs:
         run: npm --prefix web run migrate
 
       - name: Type check
-        run: npm --prefix web exec tsc -- --noEmit
+        run: npm --prefix web run typecheck
 
       - name: Unit and integration tests with coverage
-        run: npm --prefix web exec jest -- --ci --coverage --json --outputFile=test-results/jest.json
+        run: npm --prefix web run test:ci
 
       - name: Upload coverage and test report
         if: always()

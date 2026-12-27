@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "jest --ci",
     "test:coverage": "jest --ci --coverage",
-    "migrate": "node scripts/migrate.mjs"
+    "migrate": "node scripts/migrate.mjs",
+    "test:ci": "jest --ci --coverage --json --outputFile=test-results/jest.json"
   },
   "dependencies": {
     "next": "15.5.31",

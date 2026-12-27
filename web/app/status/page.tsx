@@ -2,12 +2,13 @@ import { pingDatabase } from '@/lib/db';
 import { engineHealth } from '@/lib/engine';
 import { env } from '@/lib/env';
 import { getMetrics } from '@/lib/audits-repo';
+import { getCiMetrics } from '@/lib/ci-metrics';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Status: UX Audit Tool' };
 
 export default async function StatusPage() {
-  const [db, engine] = await Promise.all([pingDatabase(), engineHealth()]);
+  const [db, engine, ci] = await Promise.all([pingDatabase(), engineHealth(), getCiMetrics()]);
   let metrics: Awaited<ReturnType<typeof getMetrics>> | null = null;
   try {
     metrics = await getMetrics();
@@ -95,6 +96,49 @@ export default async function StatusPage() {
       ) : (
         <p className="form-error" role="alert">
           Metrics are unavailable because the database is not answering.
+        </p>
+      )}
+
+      <h2>Production checklist</h2>
+      {ci ? (
+        <>
+          <p className="small muted">
+            Read from the file the build publishes, never typed: {ci.tests.total} tests ({ci.tests.web}{' '}
+            Jest, {ci.tests.engine} JUnit, {ci.tests.e2e} Playwright), {ci.coverage.webLines}% web line
+            coverage and {ci.coverage.engineLines}% engine line coverage on commit{' '}
+            <code>{ci.commit.slice(0, 7)}</code>.{' '}
+            {ci.runUrl ? (
+              <a href={ci.runUrl}>The run that produced these numbers</a>
+            ) : (
+              'The run that produced these numbers is not linked.'
+            )}
+          </p>
+          <table className="data">
+            <thead>
+              <tr>
+                <th scope="col">Item</th>
+                <th scope="col">State</th>
+                <th scope="col">Evidence</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ci.criteria.map((row) => (
+                <tr key={row.key}>
+                  <td>{row.label}</td>
+                  <td>
+                    <span className={`status-dot ${row.ok ? 'ok' : 'down'}`} aria-hidden="true" />{' '}
+                    {row.ok ? 'done' : 'pending'}
+                  </td>
+                  <td className="small muted">{row.evidence}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      ) : (
+        <p className="small muted">
+          The published build metrics are not reachable right now, so no test count is shown rather
+          than an old one.
         </p>
       )}
 

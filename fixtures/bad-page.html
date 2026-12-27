@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>Community Harvest Project (audit fixture)</title>
+    <style>
+      body { font-family: Georgia, serif; color: #2b2b2b; background: #ffffff; }
+      .site-nav { background: #f26b21; padding: 8px; }
+      .site-nav a { color: #ffffff; text-decoration: none; font-size: 15px; padding: 2px; }
+      .btn-give { background: #4a7c3f; color: #ffffff; padding: 3px 6px; font-size: 14px; }
+      .card { padding: 12px; }
+      .muted { color: #9aa0a6; background: #ffffff; }
+      h4 { font-size: 15px; }
+      a.read-more { color: #0b5d57; font-size: 12px; }
+      .tiny { width: 16px; height: 16px; display: inline-block; background: #ddd; }
+    </style>
+  </head>
+  <body>
+    <div class="site-nav">
+      <a href="/">Home</a>
+      <a href="/volunteer">Volunteer</a>
+      <a href="/give">Give</a>
+      <a href="/events">Events</a>
+    </div>
+    <h2>Grow food. Share it.</h2>
+    <p>Volunteers grow fruit and vegetables for hunger relief in Massachusetts.</p>
+    <img src="/images/hero.jpg" width="600" height="300" />
+    <img src="/images/farm-2.jpg" alt="" width="300" height="200" />
+    <img src="/images/DSC_0421.JPG" alt="DSC_0421.JPG" width="300" height="200" />
+    <div class="card">
+      <h4>Where we grow</h4>
+      <p>Two farms: Grafton and Harvard.</p>
+      <a class="btn-give" href="/give">Give now</a>
+    </div>
+    <p class="muted">Impact numbers live in the footer band.</p>
+    <h4>News</h4>
+    <ul>
+      <li>Harvest update <a class="read-more" href="/news/1">read more</a></li>
+      <li>Volunteer day <a class="read-more" href="/news/2">read more</a></li>
+      <li>Festival <a class="read-more" href="/news/3">read more</a></li>
+    </ul>
+    <form action="/contact" method="post">
+      <input type="text" name="name" placeholder="Your name" />
+      <input type="email" name="email" placeholder="Email" />
+      <textarea name="message" placeholder="Message"></textarea>
+      <button type="submit">Send</button>
+    </form>
+    <div aria-hidden="true">
+      <a href="/hidden-link">hidden but focusable</a>
+    </div>
+    <a href="/details" tabindex="3">Details</a>
+    <div role="dialog" class="card">
+      <p>Newsletter signup</p>
+      <a class="tiny" href="/tiny-target">x</a>
+    </div>
+  </body>
+</html>

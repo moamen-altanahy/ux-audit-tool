@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Accessible page (audit fixture)</title>
+    <style>
+      body { font-family: system-ui, sans-serif; color: #101828; background: #ffffff; }
+      .site-nav { background: #ffffff; padding: 12px; border-bottom: 1px solid #d0d5dd; }
+      .site-nav a { color: #0b5d57; padding: 12px 14px; display: inline-block; }
+      .btn { background: #0b5d57; color: #ffffff; padding: 12px 20px; display: inline-block; }
+    </style>
+  </head>
+  <body>
+    <a href="#main" style="display: inline-block; padding: 12px 16px;">Skip to content</a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/">Home</a>
+      <a href="/volunteer">Volunteer</a>
+      <a href="/give">Give</a>
+    </nav>
+    <main id="main">
+      <h1>Community Harvest Project</h1>
+      <p>Volunteers grow fruit and vegetables for hunger relief in Massachusetts.</p>
+      <img src="/images/hero.jpg" alt="Volunteers harvesting carrots in a field" width="600" height="300" />
+      <h2>Where we grow</h2>
+      <p>Two farms: Grafton and Harvard.</p>
+      <a class="btn" href="/give">Give monthly</a>
+      <h2>News</h2>
+      <ul>
+        <li><a href="/news/1">Read the 2026 harvest report</a></li>
+        <li><a href="/news/2">See the volunteer day photos</a></li>
+      </ul>
+      <form action="/contact" method="post">
+        <label for="name">Your name</label>
+        <input id="name" type="text" name="name" aria-describedby="name-error" />
+        <p id="name-error" role="alert" hidden>Enter your name.</p>
+        <label for="email">Email</label>
+        <input id="email" type="email" name="email" />
+        <button class="btn" type="submit">Send</button>
+      </form>
+    </main>
+  </body>
+</html>

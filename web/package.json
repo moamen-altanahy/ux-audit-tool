@@ -10,7 +10,7 @@
     "test": "jest --ci",
     "test:coverage": "jest --ci --coverage",
     "migrate": "node scripts/migrate.mjs",
-    "test:ci": "jest --ci --coverage --json --outputFile=test-results/jest.json"
+    "test:ci": "mkdir -p test-results && jest --ci --coverage --json --outputFile=test-results/jest.json"
   },
   "dependencies": {
     "next": "15.5.31",

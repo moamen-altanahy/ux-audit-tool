@@ -9,6 +9,9 @@ import { resetEngineHealthCache } from '@/lib/engine';
 import { jsonRequest, restoreFetch, stubEngine, uniqueClient } from '../helpers/fake-engine';
 
 const VALID_URL = 'https://communityharvest.org/volunteer';
+// CI exports its own ADMIN_TOKEN, so the test reads whatever the app will see
+// instead of assuming the local default.
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN ?? 'test-admin-token';
 
 function params(id: string) {
   return { params: Promise.resolve({ id }) };
@@ -271,7 +274,7 @@ describe('audits API', () => {
     expect(wrong.status).toBe(401);
 
     const allowed = await adminRoute(
-      new Request('http://localhost/api/v1/admin/overview', { headers: { 'x-admin-token': 'test-admin-token' } })
+      new Request('http://localhost/api/v1/admin/overview', { headers: { 'x-admin-token': ADMIN_TOKEN } })
     );
     expect(allowed.status).toBe(200);
     const body = await allowed.json();

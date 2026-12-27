@@ -20,8 +20,15 @@ const securityHeaders = [
   }
 ];
 
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+
 const nextConfig = {
   reactStrictMode: true,
+  // The repo also has a root lockfile for the e2e harness; pin tracing to web/.
+  outputFileTracingRoot: here,
   poweredByHeader: false,
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];

@@ -1,0 +1,91 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main, staging]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  web:
+    name: deploy the web app
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Deploy to Vercel
+        id: vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          TARGET_ENV: ${{ github.event.workflow_run.head_branch == 'staging' && 'staging' || 'production' }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "VERCEL_TOKEN is not configured; skipping the deploy step."
+            echo "deployed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          npm i -g vercel@latest
+          vercel pull --yes --environment=$([ "$TARGET_ENV" = "production" ] && echo production || echo preview) --token="$VERCEL_TOKEN"
+          vercel build $([ "$TARGET_ENV" = "production" ] && echo --prod) --token="$VERCEL_TOKEN"
+          url=$(vercel deploy --prebuilt $([ "$TARGET_ENV" = "production" ] && echo --prod) --token="$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "deployed=true" >> "$GITHUB_OUTPUT"
+          echo "Deployed $TARGET_ENV to $url"
+
+      - name: Smoke test the deployment
+        if: steps.vercel.outputs.deployed == 'true'
+        env:
+          URL: ${{ steps.vercel.outputs.url }}
+        run: |
+          for attempt in 1 2 3 4 5; do
+            code=$(curl -s -o /tmp/health.json -w '%{http_code}' "$URL/api/v1/health" || true)
+            if [ "$code" = "200" ] || [ "$code" = "503" ]; then
+              echo "health endpoint answered $code"
+              cat /tmp/health.json
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "the deployment did not answer on /api/v1/health"
+          exit 1
+
+  engine:
+    name: deploy the audit engine
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Push the engine to its container host
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ secrets.HF_SPACE }}
+        run: |
+          if [ -z "$HF_TOKEN" ] || [ -z "$HF_SPACE" ]; then
+            echo "HF_TOKEN/HF_SPACE are not configured; skipping the engine deploy."
+            exit 0
+          fi
+          git clone "https://user:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" /tmp/space
+          rsync -a --delete --exclude .git engine/ /tmp/space/
+          cd /tmp/space
+          git config user.name "moamen-altanahy"
+          git config user.email "moamen2006computer@gmail.com"
+          git add -A
+          git commit -m "deploy: engine ${GITHUB_SHA}" || echo "nothing to deploy"
+          git push

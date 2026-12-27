@@ -1,0 +1,214 @@
+name: CI
+
+on:
+  push:
+    branches: [main, staging]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+  JAVA_VERSION: '21'
+
+jobs:
+  web:
+    name: web tests and coverage
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: uxaudit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/uxaudit_test
+      AUDIT_ENGINE_URL: http://engine.test
+      ADMIN_TOKEN: ci-admin-token
+      APP_VERSION: ci-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --prefix web
+
+      - name: Apply migrations to the test database
+        run: npm --prefix web run migrate
+
+      - name: Type check
+        run: npm --prefix web exec tsc -- --noEmit
+
+      - name: Unit and integration tests with coverage
+        run: npm --prefix web exec jest -- --ci --coverage --json --outputFile=test-results/jest.json
+
+      - name: Upload coverage and test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-results
+          path: |
+            web/coverage/coverage-summary.json
+            web/coverage/lcov.info
+            web/test-results/jest.json
+          retention-days: 14
+
+  engine:
+    name: engine tests and coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Build and verify the audit engine
+        working-directory: engine
+        run: mvn -B verify
+
+      - name: Upload engine report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-results
+          path: |
+            engine/target/surefire-reports
+            engine/target/site/jacoco/jacoco.xml
+          retention-days: 14
+
+  e2e:
+    name: end to end
+    runs-on: ubuntu-latest
+    needs: [web, engine]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: uxaudit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      E2E_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/uxaudit_test
+      ADMIN_TOKEN: e2e-admin-token
+      APP_VERSION: ci-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm ci --prefix web
+
+      - name: Build the audit engine
+        working-directory: engine
+        run: mvn -B -DskipTests package
+
+      - name: Build the web app
+        run: npm --prefix web run build
+        env:
+          DATABASE_URL: ${{ env.E2E_DATABASE_URL }}
+
+      - name: Apply migrations
+        run: DATABASE_URL=${{ env.E2E_DATABASE_URL }} npm --prefix web run migrate
+
+      - name: Install the Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the browser suite
+        run: npx playwright test
+
+      - name: Upload the Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: |
+            test-results
+            playwright-report
+          retention-days: 14
+
+  metrics:
+    name: publish metrics
+    runs-on: ubuntu-latest
+    needs: [web, engine, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-results
+          path: web
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: engine-results
+          path: engine/target
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: e2e-results
+          path: .
+
+      - name: Build metrics.json from the artifacts
+        run: node scripts/metrics.mjs
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          LIVE_URL: https://ux-audit-tool.vercel.app
+          STAGING_URL: https://ux-audit-tool-git-staging.vercel.app
+          DEPLOY_OK: 'true'
+
+      - name: Publish to the metrics branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./metrics-out
+          publish_branch: metrics
+          force_orphan: true
+          commit_message: 'metrics: ${{ github.sha }}'

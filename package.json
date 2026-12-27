@@ -7,9 +7,15 @@
     "dev": "npm --prefix web run dev",
     "build": "npm --prefix web run build",
     "test": "npm --prefix web run test",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "seed": "node scripts/seed.mjs",
+    "restore-drill": "node scripts/restore-drill.mjs",
+    "metrics": "node scripts/metrics.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.49.1"
+  },
+  "dependencies": {
+    "pg": "8.13.1"
   }
 }

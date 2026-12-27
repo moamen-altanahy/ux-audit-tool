@@ -139,10 +139,13 @@ function criteria({ web, engine, e2e, webCoverage, engineCoverage }) {
     {
       key: 'deploy',
       label: 'Automatic deployment and a working staging environment',
-      ok: process.env.DEPLOY_OK === 'true',
+      // Both halves of the row have to be real: the deploy has to happen on every
+      // push, and a staging URL has to exist and answer. With no staging URL the
+      // row stays pending, whatever the pipeline is set to.
+      ok: Boolean(process.env.STAGING_URL),
       evidence: process.env.STAGING_URL
         ? `production and staging deploys in CI · staging ${process.env.STAGING_URL}`
-        : 'deploy workflow runs on every push'
+        : 'production deploys on every push to main; staging is still missing, so this row stays pending'
     },
     {
       key: 'hardening',

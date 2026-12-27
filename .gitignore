@@ -9,3 +9,4 @@ test-results/
 engine/target/
 .DS_Store
 *.tsbuildinfo
+.vercel/

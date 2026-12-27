@@ -12,7 +12,7 @@ export interface Finding {
   selector: string | null;
   snippet: string | null;
   elementCount: number;
-  measured: Record<string, string | number | boolean | null>;
+  measured: Record<string, string | number | boolean | null | string[]>;
   message?: string;
 }
 

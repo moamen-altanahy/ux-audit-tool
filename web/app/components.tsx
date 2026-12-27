@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Fragment } from 'react';
 import type { AuditRecord, Finding } from '@/lib/types';
 
 export function ScoreBadge({ score, grade }: { score: number | null; grade: string | null }) {
@@ -72,10 +73,10 @@ export function FindingCard({ finding }: { finding: Finding }) {
               </>
             ) : null}
             {measured.map(([key, value]) => (
-              <React.Fragment key={key}>
+              <Fragment key={key}>
                 <dt>{key}</dt>
-                <dd>{String(value)}</dd>
-              </React.Fragment>
+                <dd>{Array.isArray(value) ? value.join(', ') : String(value)}</dd>
+              </Fragment>
             ))}
           </dl>
         </div>

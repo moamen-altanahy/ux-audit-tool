@@ -45,6 +45,13 @@ export const env = {
   get gitSha(): string {
     return process.env.GIT_SHA ?? 'local';
   },
+  /**
+   * Test-only seam: end-to-end runs audit a fixture served on localhost, which
+   * the SSRF guard would otherwise refuse. Never set this in production.
+   */
+  get allowPrivateTargets(): boolean {
+    return process.env.ALLOW_PRIVATE_TARGETS === 'true';
+  },
   get deploymentEnv(): string {
     return process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? 'development';
   }

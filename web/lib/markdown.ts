@@ -33,7 +33,7 @@ export function auditToMarkdown(audit: AuditRecord): string {
     if (finding.elementCount > 1) lines.push(`- Affected elements: ${finding.elementCount}`);
     const measured = Object.entries(finding.measured ?? {});
     if (measured.length > 0) {
-      lines.push(`- Measured: ${measured.map(([key, value]) => `${key}=${String(value)}`).join(', ')}`);
+      lines.push(`- Measured: ${measured.map(([key, value]) => `${key}=${Array.isArray(value) ? value.join(', ') : String(value)}`).join(', ')}`);
     }
     lines.push('');
     lines.push(`**Why it matters.** ${finding.summary}`);

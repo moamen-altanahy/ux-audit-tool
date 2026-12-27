@@ -1,5 +1,6 @@
 import { promises as dns } from 'node:dns';
 import { z } from 'zod';
+import { env } from './env';
 import { AppError } from './errors';
 
 export const viewportSchema = z.enum(['desktop', 'mobile']);
@@ -83,6 +84,9 @@ export function parseTargetUrl(raw: string): ParsedTarget {
   if (!hostname) {
     throw new AppError('INVALID_URL', 'The URL has no hostname.');
   }
+  if (env.allowPrivateTargets) {
+    return { url: parsed.toString(), hostname, origin: parsed.origin, protocol: parsed.protocol };
+  }
   if (BLOCKED_HOSTNAMES.has(hostname) || hostname.endsWith('.localhost') || hostname.endsWith('.local') || hostname.endsWith('.internal')) {
     throw new AppError('BLOCKED_TARGET', 'Local and internal hosts cannot be audited.');
   }
@@ -105,6 +109,9 @@ export function parseTargetUrl(raw: string): ParsedTarget {
  * address, so DNS tricks cannot point a public name at internal infrastructure.
  */
 export async function assertPublicResolution(hostname: string): Promise<void> {
+  if (env.allowPrivateTargets) {
+    return;
+  }
   let addresses: { address: string }[];
   try {
     addresses = await dns.lookup(hostname, { all: true, verbatim: true });

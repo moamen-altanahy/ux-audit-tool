@@ -36,11 +36,15 @@ export function errorResponse(error: unknown, reqId: string): NextResponse {
   if (appError.code === 'RATE_LIMITED' && appError.details?.retryAfterSeconds) {
     headers['Retry-After'] = String(appError.details.retryAfterSeconds);
   }
+  // Internal failures keep their detail in the log and the errors table; the
+  // client gets a plain sentence, never a stack or an internal message.
+  const publicMessage =
+    appError.code === 'INTERNAL' ? 'Something went wrong on our side.' : appError.message;
   return NextResponse.json(
     {
       error: {
         code: appError.code,
-        message: appError.message,
+        message: publicMessage,
         details: appError.details ?? null
       },
       requestId: reqId

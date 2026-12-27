@@ -275,6 +275,15 @@ export async function getMetrics(): Promise<Metrics> {
       ORDER BY 1 DESC`
   );
 
+  // Cache rate comes from the audit log: every request writes either
+  // audit.created or audit.cached, so the ratio is per request, not per row.
+  const cacheStats = await queryOne<{ cached: string; total: string }>(
+    `SELECT count(*) FILTER (WHERE action = 'audit.cached')::text AS cached,
+            count(*) FILTER (WHERE action IN ('audit.created', 'audit.cached'))::text AS total
+       FROM audit_events
+      WHERE ts > now() - interval '30 days'`
+  );
+
   const num = (value: string | null | undefined, fallback = 0) =>
     value === null || value === undefined ? fallback : Number(value);
 
@@ -283,7 +292,10 @@ export async function getMetrics(): Promise<Metrics> {
     totalAudits: total,
     completedAudits: num(totals?.completed),
     failedAudits: num(totals?.failed),
-    cacheHitRate: total === 0 ? 0 : Math.round((num(totals?.cache_hits) / total) * 1000) / 10,
+    cacheHitRate:
+      num(cacheStats?.total) === 0
+        ? 0
+        : Math.round((num(cacheStats?.cached) / num(cacheStats?.total)) * 1000) / 10,
     latency: {
       p50: Math.round(num(latency?.p50)),
       p95: Math.round(num(latency?.p95)),

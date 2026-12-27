@@ -23,6 +23,20 @@ export interface CreateAuditResponse {
   cacheHit: boolean;
 }
 
+function normalizeMeasured(
+  input: Record<string, unknown> | undefined
+): Finding['measured'] {
+  const out: Finding['measured'] = {};
+  for (const [key, value] of Object.entries(input ?? {})) {
+    if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+      out[key] = value;
+    } else if (Array.isArray(value)) {
+      out[key] = value.map((entry) => String(entry));
+    }
+  }
+  return out;
+}
+
 function enrich(
   engineFindings: Awaited<ReturnType<typeof runEngineAudit>>['findings']
 ): Finding[] {
@@ -40,7 +54,7 @@ function enrich(
       selector: raw.selector ?? null,
       snippet: raw.snippet ?? null,
       elementCount: Math.max(1, raw.elementCount ?? 1),
-      measured: raw.measured ?? {},
+      measured: normalizeMeasured(raw.measured),
       message: raw.message
     };
   });

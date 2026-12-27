@@ -11,7 +11,9 @@ const engineFindingSchema = z.object({
   selector: z.string().nullable().optional(),
   snippet: z.string().nullable().optional(),
   elementCount: z.number().int().nonnegative().optional(),
-  measured: z.record(z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
+  measured: z
+    .record(z.union([z.string(), z.number(), z.boolean(), z.null(), z.array(z.union([z.string(), z.number()]))]))
+    .optional(),
   message: z.string().optional()
 });
 
@@ -94,6 +96,10 @@ export async function engineHealth(force = false): Promise<EngineHealth> {
   return value;
 }
 
+export function resetEngineHealthCache(): void {
+  healthCache = null;
+}
+
 export async function warmEngine(): Promise<void> {
   try {
     await engineHealth(true);
@@ -158,7 +164,9 @@ export async function runEngineAudit(input: {
     }
   }
 
-  if (lastError instanceof AppError && lastError.code === 'ENGINE_TIMEOUT') {
+  if (lastError instanceof AppError) {
+    // Keep the specific reason (timeout, busy, bad payload) instead of flattening
+    // every failure into "unreachable".
     throw lastError;
   }
   throw new AppError('ENGINE_UNAVAILABLE', 'The audit engine is not reachable right now.', {

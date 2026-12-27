@@ -11,6 +11,9 @@ const engineJar =
 
 export default defineConfig({
   testDir: './e2e',
+  // Recording and screenshot capture run on a developer machine against a real
+  // engine and write outside the repo; they are not part of the CI suite.
+  testIgnore: ['**/screenshots.spec.ts', '**/demo.spec.ts'],
   timeout: 60_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,

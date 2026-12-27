@@ -1,11 +1,13 @@
 import { test } from '@playwright/test';
 import path from 'node:path';
+import { mkdirSync } from 'node:fs';
 
 /**
  * Captures the screenshots used in the case study and the portfolio card.
  * Each one is inspected before it is published.
  */
-const OUT = process.env.SHOT_DIR ?? '/downloads/ux-audit-shots';
+const OUT = process.env.SHOT_DIR ?? path.join(process.cwd(), 'screenshots');
+mkdirSync(OUT, { recursive: true });
 const FIXTURE_URL = `http://127.0.0.1:${process.env.FIXTURE_PORT ?? 4321}/bad-page`;
 
 test('capture', async ({ page }) => {

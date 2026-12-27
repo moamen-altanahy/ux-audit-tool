@@ -75,6 +75,14 @@ public final class StyleResolver {
     public Rgba backgroundOf(Element element) {
         Element current = element;
         while (current != null) {
+            String image = value(current, "background-image");
+            if (image != null && (image.contains("gradient") || image.contains("url("))) {
+                return null;
+            }
+            String shorthandAll = value(current, "background");
+            if (shorthandAll != null && (shorthandAll.contains("gradient") || shorthandAll.contains("url("))) {
+                return null;
+            }
             String declared = value(current, "background-color");
             if (declared == null) {
                 String shorthand = value(current, "background");

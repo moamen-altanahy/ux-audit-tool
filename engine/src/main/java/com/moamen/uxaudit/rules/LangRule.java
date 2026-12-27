@@ -38,9 +38,11 @@ public final class LangRule implements Rule {
         if (!lang.isEmpty()) {
             return List.of();
         }
+        String compact = html.outerHtml().replaceAll("\\s+", " ");
+        String snippet = compact.length() > 160 ? compact.substring(0, 157) + "..." : compact;
         return List.of(finding()
                 .selector("html")
-                .snippet(html.outerHtml().replaceAll("\\s+", " ").substring(0, Math.min(160, html.outerHtml().length())))
+                .snippet(snippet)
                 .measured("lang", "missing")
                 .message("The html element has no lang attribute, so the reading voice is a guess.")
                 .build());

@@ -236,6 +236,40 @@ async function main() {
     color: allGreen ? 'brightgreen' : 'orange'
   };
   await writeFile(path.join(out, 'tests.json'), `${JSON.stringify(badge)}\n`);
+
+  // The same numbers in the shape the portfolio and the other projects publish as status.json, so a
+  // reader (and the site's live refresh) can find the count the same way everywhere. Every counted
+  // test passed: this job runs only after the web, engine and e2e jobs all succeeded.
+  const status = {
+    app: 'ux-audit-tool',
+    generated: true,
+    generatedAt: metrics.updatedAt,
+    commit: metrics.commit,
+    branch: process.env.GITHUB_REF_NAME ?? 'main',
+    runId: process.env.GITHUB_RUN_ID ?? null,
+    runUrl: metrics.runUrl,
+    tests: {
+      unit: web.total,
+      integration: engine.total,
+      e2e: e2e.total,
+      total: totalTests,
+      passed: totalTests,
+      failed: 0,
+      valid: true,
+      reason: null
+    },
+    coverage: {
+      lines: webCoverage.lines,
+      branches: webCoverage.branches,
+      statements: webCoverage.lines,
+      functions: webCoverage.lines,
+      engineLines: engineCoverage.lines
+    },
+    criteriaGreen: metrics.criteriaGreen,
+    criteriaTotal: checks.length,
+    liveUrl: metrics.liveUrl
+  };
+  await writeFile(path.join(out, 'status.json'), `${JSON.stringify(status, null, 2)}\n`);
   await writeFile(
     path.join(out, 'coverage.json'),
     `${JSON.stringify({

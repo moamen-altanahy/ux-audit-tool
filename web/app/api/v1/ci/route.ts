@@ -41,7 +41,15 @@ export async function GET(request: Request): Promise<NextResponse> {
         },
         requestId: reqId
       },
-      { headers: { 'X-Request-Id': reqId, 'Cache-Control': 'public, max-age=60' } }
+      {
+        headers: {
+          'X-Request-Id': reqId,
+          'Cache-Control': 'public, max-age=60',
+          // Public, read-only build numbers: the portfolio page on another origin
+          // reads them so no count is ever typed there.
+          'Access-Control-Allow-Origin': '*'
+        }
+      }
     );
   } catch (error) {
     return errorResponse(error, reqId);

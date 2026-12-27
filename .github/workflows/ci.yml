@@ -200,8 +200,8 @@ jobs:
         run: node scripts/metrics.mjs
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          LIVE_URL: https://ux-audit-tool.vercel.app
-          STAGING_URL: https://ux-audit-tool-git-staging.vercel.app
+          LIVE_URL: https://ux-audit-tool-xi.vercel.app
+          ENGINE_URL: ${{ vars.AUDIT_ENGINE_URL }}
           DEPLOY_OK: 'true'
 
       - name: Publish to the metrics branch

@@ -1,0 +1,57 @@
+/**
+ * Runtime configuration. Values are read lazily so tests can change them.
+ */
+function num(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (!raw) return fallback;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+export const env = {
+  get databaseUrl(): string {
+    return process.env.DATABASE_URL ?? '';
+  },
+  get engineUrl(): string {
+    return (process.env.AUDIT_ENGINE_URL ?? 'http://localhost:8080').replace(/\/+$/, '');
+  },
+  get adminToken(): string {
+    return process.env.ADMIN_TOKEN ?? '';
+  },
+  get ipHashSalt(): string {
+    return process.env.IP_HASH_SALT ?? 'ux-audit-salt';
+  },
+  get rateLimitPerHour(): number {
+    return num('RATE_LIMIT_PER_HOUR', 10);
+  },
+  get rateLimitPerMinute(): number {
+    return num('RATE_LIMIT_PER_MINUTE', 3);
+  },
+  get cacheTtlMinutes(): number {
+    return num('CACHE_TTL_MINUTES', 1440);
+  },
+  get fetchTimeoutMs(): number {
+    return num('FETCH_TIMEOUT_MS', 12000);
+  },
+  get maxPageBytes(): number {
+    return num('MAX_PAGE_BYTES', 2_000_000);
+  },
+  get engineTimeoutMs(): number {
+    return num('ENGINE_TIMEOUT_MS', 45000);
+  },
+  get version(): string {
+    return process.env.APP_VERSION ?? 'dev';
+  },
+  get gitSha(): string {
+    return process.env.GIT_SHA ?? 'local';
+  },
+  get deploymentEnv(): string {
+    return process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? 'development';
+  }
+};
+
+export function assertRuntimeConfig(): void {
+  if (!env.databaseUrl) {
+    throw new Error('DATABASE_URL is not configured');
+  }
+}

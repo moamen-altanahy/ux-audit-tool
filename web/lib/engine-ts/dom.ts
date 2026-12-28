@@ -10,24 +10,29 @@ import type { AnyNode, Element, Text } from 'domhandler';
 
 export type El = Element;
 
+export function childNodes(node: AnyNode): AnyNode[] {
+  const value = (node as { children?: AnyNode[] }).children;
+  return Array.isArray(value) ? value : [];
+}
+
 export function isElement(node: AnyNode | null | undefined): node is El {
   return !!node && (node.type === 'tag' || node.type === 'script' || node.type === 'style');
 }
 
 export function tagOf(el: El): string {
-  return el.name.toLowerCase();
+  return (el.name ?? '').toLowerCase();
 }
 
 export function attr(el: El, name: string): string {
-  return el.attribs[name] ?? '';
+  return (el.attribs ?? {})[name] ?? '';
 }
 
 export function hasAttr(el: El, name: string): boolean {
-  return Object.prototype.hasOwnProperty.call(el.attribs, name);
+  return Object.prototype.hasOwnProperty.call(el.attribs ?? {}, name);
 }
 
 export function classNames(el: El): string[] {
-  return (el.attribs.class ?? '').split(/\s+/).filter((value) => value.length > 0);
+  return ((el.attribs ?? {}).class ?? '').split(/\s+/).filter((value) => value.length > 0);
 }
 
 export function hasClass(el: El, name: string): boolean {
@@ -35,7 +40,7 @@ export function hasClass(el: El, name: string): boolean {
 }
 
 export function idOf(el: El): string {
-  return el.attribs.id ?? '';
+  return (el.attribs ?? {}).id ?? '';
 }
 
 export function parentOf(el: El): El | null {
@@ -51,7 +56,7 @@ export function childElements(el: El): El[] {
 export function allElements(root: AnyNode): El[] {
   const out: El[] = [];
   const walk = (node: AnyNode): void => {
-    for (const child of node.children ?? []) {
+    for (const child of childNodes(node)) {
       if (isElement(child)) {
         out.push(child);
         walk(child);
@@ -65,7 +70,7 @@ export function allElements(root: AnyNode): El[] {
 }
 
 function collectText(node: AnyNode, parts: string[]): void {
-  for (const child of node.children ?? []) {
+  for (const child of childNodes(node)) {
     if (child.type === 'text') {
       parts.push((child as Text).data);
     } else if (isElement(child) || child.type === 'root') {
@@ -123,7 +128,7 @@ export function outerHtml(node: AnyNode): string {
     return escapeText((node as Text).data);
   }
   if (!isElement(node)) {
-    return (node.children ?? []).map((child) => outerHtml(child)).join('');
+    return childNodes(node).map((child: AnyNode) => outerHtml(child)).join('');
   }
   const el = node;
   const tag = tagOf(el);
@@ -135,7 +140,7 @@ export function outerHtml(node: AnyNode): string {
   if (VOID_TAGS.has(tag)) {
     return head;
   }
-  const body = (el.children ?? []).map((child) => outerHtml(child)).join('');
+  const body = childNodes(el).map((child: AnyNode) => outerHtml(child)).join('');
   return `${head}${body}</${tag}>`;
 }
 

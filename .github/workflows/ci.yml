@@ -143,6 +143,12 @@ jobs:
         working-directory: engine
         run: mvn -B -DskipTests package
 
+      - name: Engine parity (Spring Boot vs TypeScript on the same fixtures)
+        working-directory: web
+        env:
+          PARITY_ENGINE_JAR: ${{ github.workspace }}/engine/target/ux-audit-engine-1.0.0.jar
+        run: npx jest tests/integration/engine-parity.test.ts --ci
+
       - name: Build the web app
         run: npm --prefix web run build
         env:

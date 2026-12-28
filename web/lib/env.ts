@@ -12,8 +12,15 @@ export const env = {
   get databaseUrl(): string {
     return process.env.DATABASE_URL ?? '';
   },
+  /**
+   * Where the Spring Boot engine runs, when one is configured. Empty means the
+   * app audits with its own TypeScript implementation; the health endpoint says
+   * so plainly instead of pretending a service is up.
+   */
   get engineUrl(): string {
-    return (process.env.AUDIT_ENGINE_URL ?? 'http://localhost:8080').replace(/\/+$/, '');
+    const raw = (process.env.AUDIT_ENGINE_URL ?? '').trim().replace(/\/+$/, '');
+    if (raw.length === 0 || raw.toLowerCase().includes('placeholder')) return '';
+    return raw;
   },
   get adminToken(): string {
     return process.env.ADMIN_TOKEN ?? '';

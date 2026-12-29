@@ -28,7 +28,8 @@ export async function GET(request: Request): Promise<NextResponse> {
             // no Spring Boot host is configured; hosted is true only for a
             // configured, answering Java service.
             mode: engine.mode,
-            hosted: engine.hosted
+            hosted: engine.hosted,
+            note: engine.note
           }
         },
         version: env.version,

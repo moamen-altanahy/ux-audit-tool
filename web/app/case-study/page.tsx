@@ -58,7 +58,7 @@ export default function CaseStudyPage() {
       <h2>What the tool does</h2>
       <ol>
         <li>Fetches the page the way a visitor would, with a public-host guard, a redirect budget and a byte cap.</li>
-        <li>Sends the document to a Spring Boot audit engine that parses the HTML and its CSS and runs eleven rules.</li>
+        <li>Runs eleven rules over the document and its CSS: the deployed app does this in its own TypeScript engine, and the same rule set exists as a Spring Boot service that any JVM host can run from <code>engine/</code>. A CI job boots that service and proves both produce identical findings.</li>
         <li>Scores the page, stores the run with every finding and its evidence, and renders the report.</li>
       </ol>
       <p>

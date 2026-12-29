@@ -22,7 +22,13 @@ export default async function StatusPage() {
     {
       name: 'Audit engine',
       ok: engine.ok,
-      detail: engine.ok ? `Spring Boot ${engine.version ?? ''}`.trim() : engine.error ?? 'not reachable',
+      // Say which engine actually answered: the in-app TypeScript one, or a
+      // configured Spring Boot service. Never label one as the other.
+      detail: engine.ok
+        ? engine.mode === 'local'
+          ? `TypeScript engine in this app ${engine.version ?? ''} · the Spring Boot service is not hosted`.trim()
+          : `Spring Boot service ${engine.version ?? ''}`.trim()
+        : engine.error ?? 'not reachable',
       latency: engine.latencyMs
     }
   ];

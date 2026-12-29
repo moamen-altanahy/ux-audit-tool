@@ -208,6 +208,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           LIVE_URL: https://ux-audit-tool-xi.vercel.app
           ENGINE_URL: ${{ vars.AUDIT_ENGINE_URL }}
+          STAGING_URL: ${{ vars.STAGING_URL }}
           DEPLOY_OK: 'true'
 
       - name: Publish to the metrics branch

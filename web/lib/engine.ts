@@ -42,6 +42,8 @@ export interface EngineHealth {
   mode: 'remote' | 'local';
   /** True only when a Spring Boot engine URL is configured and answering. */
   hosted: boolean;
+  /** Plain statement of where the audit runs, for whoever reads the health page. */
+  note: string;
 }
 
 export function engineMode(): 'remote' | 'local' {
@@ -75,7 +77,9 @@ export async function engineHealth(force = false): Promise<EngineHealth> {
       version: TS_ENGINE_VERSION,
       checkedAt: new Date().toISOString(),
       mode: 'local',
-      hosted: false
+      hosted: false,
+      note:
+        'No Spring Boot engine host is configured, so audits run in the TypeScript engine inside this app. The Java service is self-hostable from engine/ with Docker.'
     };
   }
   const now = Date.now();
@@ -96,7 +100,8 @@ export async function engineHealth(force = false): Promise<EngineHealth> {
         error: `HTTP ${response.status}`,
         checkedAt: new Date().toISOString(),
         mode: 'remote',
-        hosted: false
+        hosted: false,
+        note: 'AUDIT_ENGINE_URL is set but the Spring Boot engine is not answering, so audits are failing.'
       };
     } else {
       const body = (await response.json()) as { version?: string; status?: string };
@@ -106,7 +111,8 @@ export async function engineHealth(force = false): Promise<EngineHealth> {
         version: body.version,
         checkedAt: new Date().toISOString(),
         mode: 'remote',
-        hosted: true
+        hosted: true,
+        note: 'Audits run in the Spring Boot engine at AUDIT_ENGINE_URL.'
       };
     }
   } catch (error) {
@@ -116,7 +122,8 @@ export async function engineHealth(force = false): Promise<EngineHealth> {
       error: error instanceof Error ? error.message : 'unreachable',
       checkedAt: new Date().toISOString(),
       mode: 'remote',
-      hosted: false
+      hosted: false,
+      note: 'AUDIT_ENGINE_URL is set but the Spring Boot engine is not answering, so audits are failing.'
     };
   }
   healthCache = { value, expires: now + 30_000 };

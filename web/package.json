@@ -13,6 +13,8 @@
     "test:ci": "mkdir -p test-results && jest --ci --coverage --json --outputFile=test-results/jest.json"
   },
   "dependencies": {
+    "cheerio": "1.0.0",
+    "domhandler": "5.0.3",
     "next": "15.5.31",
     "pg": "8.13.1",
     "react": "19.0.0",

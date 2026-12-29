@@ -1,0 +1,29 @@
+{
+  "app": "ux-audit-tool",
+  "generated": true,
+  "generatedAt": "2026-12-29T19:07:34.312Z",
+  "commit": "d6442872c1039a403a8cab9c74597daa064e62ec",
+  "branch": "main",
+  "runId": "52592360085",
+  "runUrl": "https://github.com/moamen-altanahy/ux-audit-tool/actions/runs/52592360085",
+  "tests": {
+    "unit": 113,
+    "integration": 35,
+    "e2e": 26,
+    "total": 174,
+    "passed": 174,
+    "failed": 0,
+    "valid": true,
+    "reason": null
+  },
+  "coverage": {
+    "lines": 92.06,
+    "branches": 77,
+    "statements": 92.06,
+    "functions": 92.06,
+    "engineLines": 83.9
+  },
+  "criteriaGreen": 9,
+  "criteriaTotal": 9,
+  "liveUrl": "https://ux-audit-tool-xi.vercel.app"
+}

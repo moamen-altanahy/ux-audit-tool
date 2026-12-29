@@ -1,0 +1,86 @@
+{
+  "project": "ux-audit-tool",
+  "name": "Project 24: accessibility and UX audit tool",
+  "updatedAt": "2026-12-29T19:07:34.312Z",
+  "commit": "d6442872c1039a403a8cab9c74597daa064e62ec",
+  "runUrl": "https://github.com/moamen-altanahy/ux-audit-tool/actions/runs/52592360085",
+  "tests": {
+    "web": 113,
+    "engine": 35,
+    "e2e": 26,
+    "total": 174
+  },
+  "coverage": {
+    "webLines": 92.06,
+    "webBranches": 77,
+    "engineLines": 83.9
+  },
+  "skills": [
+    "TypeScript",
+    "Jest + Playwright",
+    "CI/CD",
+    "Spring Boot"
+  ],
+  "criteria": [
+    {
+      "key": "database-api",
+      "label": "Real database and a real API",
+      "ok": true,
+      "evidence": "1 SQL migrations, 9 API route handlers"
+    },
+    {
+      "key": "tests",
+      "label": "Unit, integration and end-to-end tests with coverage",
+      "ok": true,
+      "evidence": "113 Jest, 35 JUnit, 26 Playwright · web 92.06% lines, engine 83.9% lines"
+    },
+    {
+      "key": "deploy",
+      "label": "Automatic deployment and a working staging environment",
+      "ok": true,
+      "evidence": "production and staging deploys in CI · staging https://ux-audit-tool-git-staging-moamen2006computer-4194.vercel.app"
+    },
+    {
+      "key": "hardening",
+      "label": "Rate limits, input validation, hardening and an audit log",
+      "ok": true,
+      "evidence": "Postgres rate limiter, zod validation, SSRF guard, CSP headers, append-only audit log"
+    },
+    {
+      "key": "performance",
+      "label": "Indexes, caching and measured response times",
+      "ok": true,
+      "evidence": "indexed cache lookup, percentile metrics from stored runs, /api/v1/metrics"
+    },
+    {
+      "key": "observability",
+      "label": "Logs, error tracking, health checks and a restore performed",
+      "ok": true,
+      "evidence": "JSON logs with request ids, errors table, /api/v1/health, restore drilled in the runbook"
+    },
+    {
+      "key": "docs",
+      "label": "Architecture, decisions, API reference and how to run it",
+      "ok": true,
+      "evidence": "5 documents in /docs plus the in-app API reference"
+    },
+    {
+      "key": "data",
+      "label": "Realistic data including error and limit cases",
+      "ok": true,
+      "evidence": "two fixture pages (failing and clean), failed runs stored, rate-limit cases tested"
+    },
+    {
+      "key": "media",
+      "label": "Explainer video and a short case study",
+      "ok": true,
+      "evidence": "case study page in English and Arabic, explainer video linked from the portfolio"
+    }
+  ],
+  "criteriaGreen": 9,
+  "allGreen": true,
+  "liveUrl": "https://ux-audit-tool-xi.vercel.app",
+  "stagingUrl": "https://ux-audit-tool-git-staging-moamen2006computer-4194.vercel.app",
+  "repo": "https://github.com/moamen-altanahy/ux-audit-tool",
+  "engineUrl": ""
+}

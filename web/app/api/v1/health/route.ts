@@ -23,7 +23,12 @@ export async function GET(request: Request): Promise<NextResponse> {
             ok: engine.ok,
             latencyMs: engine.latencyMs,
             version: engine.version ?? null,
-            error: engine.error ?? null
+            error: engine.error ?? null,
+            // mode 'local' means the app runs the audit itself in TypeScript and
+            // no Spring Boot host is configured; hosted is true only for a
+            // configured, answering Java service.
+            mode: engine.mode,
+            hosted: engine.hosted
           }
         },
         version: env.version,

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { env } from './env';
 import { AppError } from './errors';
 import { logWarn } from './logger';
+import { runLocalAudit, TS_ENGINE_VERSION } from './engine-ts';
 
 const engineFindingSchema = z.object({
   ruleId: z.string(),
@@ -37,6 +38,14 @@ export interface EngineHealth {
   version?: string;
   error?: string;
   checkedAt: string;
+  /** 'remote' is the Spring Boot service; 'local' is the TypeScript engine in this app. */
+  mode: 'remote' | 'local';
+  /** True only when a Spring Boot engine URL is configured and answering. */
+  hosted: boolean;
+}
+
+export function engineMode(): 'remote' | 'local' {
+  return env.engineUrl.length > 0 ? 'remote' : 'local';
 }
 
 let healthCache: { value: EngineHealth; expires: number } | null = null;
@@ -57,6 +66,18 @@ async function withTimeout<T>(work: (signal: AbortSignal) => Promise<T>, timeout
 }
 
 export async function engineHealth(force = false): Promise<EngineHealth> {
+  if (engineMode() === 'local') {
+    // No Spring Boot host is configured. The audit still runs, here in the app,
+    // and this says exactly that rather than reporting a service as down.
+    return {
+      ok: true,
+      latencyMs: 0,
+      version: TS_ENGINE_VERSION,
+      checkedAt: new Date().toISOString(),
+      mode: 'local',
+      hosted: false
+    };
+  }
   const now = Date.now();
   if (!force && healthCache && healthCache.expires > now) {
     return healthCache.value;
@@ -73,7 +94,9 @@ export async function engineHealth(force = false): Promise<EngineHealth> {
         ok: false,
         latencyMs: Date.now() - started,
         error: `HTTP ${response.status}`,
-        checkedAt: new Date().toISOString()
+        checkedAt: new Date().toISOString(),
+        mode: 'remote',
+        hosted: false
       };
     } else {
       const body = (await response.json()) as { version?: string; status?: string };
@@ -81,7 +104,9 @@ export async function engineHealth(force = false): Promise<EngineHealth> {
         ok: body.status === 'UP' || body.status === 'ok' || body.status === undefined,
         latencyMs: Date.now() - started,
         version: body.version,
-        checkedAt: new Date().toISOString()
+        checkedAt: new Date().toISOString(),
+        mode: 'remote',
+        hosted: true
       };
     }
   } catch (error) {
@@ -89,7 +114,9 @@ export async function engineHealth(force = false): Promise<EngineHealth> {
       ok: false,
       latencyMs: null,
       error: error instanceof Error ? error.message : 'unreachable',
-      checkedAt: new Date().toISOString()
+      checkedAt: new Date().toISOString(),
+      mode: 'remote',
+      hosted: false
     };
   }
   healthCache = { value, expires: now + 30_000 };
@@ -117,6 +144,19 @@ export async function runEngineAudit(input: {
   html: string;
   viewport: 'desktop' | 'mobile';
 }): Promise<EngineResult> {
+  if (engineMode() === 'local') {
+    const local = runLocalAudit({ url: input.url, html: input.html, viewport: input.viewport });
+    return {
+      findings: local.findings,
+      meta: {
+        elementsScanned: local.meta.elementsScanned,
+        rulesRun: local.meta.rulesRun,
+        durationMs: local.meta.durationMs,
+        engineVersion: local.meta.engineVersion,
+        truncated: local.meta.truncated
+      }
+    };
+  }
   const started = Date.now();
   let lastError: unknown = null;
 

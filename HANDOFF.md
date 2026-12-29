@@ -10,31 +10,33 @@ Eight of the nine production items are done. The ninth is **automatic deploy and
 staging environment**: production deploys itself on every push to `main` (Vercel is connected
 to this repo with the project root pinned to `web/`), and **staging does not exist yet**.
 
-## The one blocker
+## The engine, and why it is no longer a blocker
 
-The audit engine is a Spring Boot service on Java 21 and needs a host that keeps a JVM
-running. There is no such host yet: Render requires a payment card and the card form would not
-submit, Hugging Face Docker Spaces are paid, and the other free JVM hosts require a card too.
-Until a host exists, `AUDIT_ENGINE_URL` in the Vercel project points at a placeholder, so
-`/api/v1/health` answers 503 and a brand new submission cannot be measured on the live site.
-Stored runs still open and print their full reports.
+The audit engine began as a Spring Boot service on Java 21 and needs a host that keeps a JVM
+running. There is no such host: Render requires a payment card, Hugging Face Docker Spaces
+require a paid plan (PRO for a personal account), and the other free JVM hosts require a card
+too.
+
+So the deployed app now runs the same rule set itself, in TypeScript (`web/lib/engine-ts/`).
+`AUDIT_ENGINE_URL` is not set on the Vercel project any more, which is what selects the local
+engine: when the variable is empty, `engineMode()` returns `local`, `/api/v1/health` reports
+`mode: local` with `hosted: false`, and a submitted URL is measured on the live site. Set the
+variable to a running Spring Boot service and the app uses that instead, exactly as before.
+
+The Spring Boot service stays in `engine/` as the reference implementation: its Dockerfile,
+its 35 JUnit tests, one-command self-host, and a CI parity step that boots the jar and compares
+both engines' findings on the same fixtures.
 
 ## Exact next steps, in order
 
-1. Get any JVM host and run `engine/target/ux-audit-engine-1.0.0.jar` (or build it with
-   `mvn -B package` in `engine/`). It needs no database. It must answer `GET /health` and
-   `POST /audit`.
-2. Set the Vercel environment variable `AUDIT_ENGINE_URL` on project `ux-audit-tool`
-   (project id `prj_thvWazVHceXUWdPSG45AQVT9XYUb`, team `team_HIE6wZW0Wa1CWX9DLQr3hb7k`) and
-   redeploy. Confirm `https://ux-audit-tool-xi.vercel.app/api/v1/health` returns 200.
-3. Run one live audit end to end through the deployed site, not locally.
-4. Stand up staging: a second Vercel deployment on its own Neon database (`uxaudit_test`),
-   with its own `AUDIT_ENGINE_URL`. When it answers, add `STAGING_URL` to the metrics step in
-   `.github/workflows/ci.yml`; the deploy row in `scripts/metrics.mjs` only goes green when
-   that variable is set, by design.
-5. Update the portfolio: `audit-scores.json` entry `ux-audit-tool` (currently 8 of 9, with
-   `ci_staging` pending) and `production.json` axis `staging` (currently pending with a note),
-   then run `node tools/verify-production.mjs` in the portfolio repo.
+1. Stand up staging: a second Vercel deployment on its own Neon database (`uxaudit_test`).
+   It needs no `AUDIT_ENGINE_URL`; leave it unset so staging audits with the local engine too.
+   When it answers, add `STAGING_URL` to the metrics step in `.github/workflows/ci.yml`; the
+   deploy row in `scripts/metrics.mjs` only goes green when that variable is set, by design.
+2. Update the portfolio: `audit-scores.json` entry `ux-audit-tool` and `production.json` axis
+   `staging`, then run `node tools/verify-production.mjs` in the portfolio repo.
+3. If a JVM host ever appears, build with `mvn -B package` in `engine/`, run the jar, and set
+   `AUDIT_ENGINE_URL` on the Vercel project. Nothing else changes.
 
 ## Where the numbers come from
 
